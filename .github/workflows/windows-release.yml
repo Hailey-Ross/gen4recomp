@@ -55,7 +55,8 @@ jobs:
 
       - name: Work out what this game is built from
         id: key
-        run: echo "h=$({ for p in core tools ${{ matrix.trees }}; do git rev-parse HEAD:$p; done; echo "$PIN_POKEEMERALD $PIN_POKERUBY $PIN_AGBCC"; } | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        # GBA games also depend on the pinned decompilations and agbcc.
+        run: echo "h=$({ for p in core tools ${{ matrix.trees }}; do git rev-parse HEAD:$p; done; [ -z "${{ matrix.gba }}" ] || echo "$PIN_POKEEMERALD $PIN_POKERUBY $PIN_AGBCC"; } | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
 
       - name: Use the saved core
         id: saved
