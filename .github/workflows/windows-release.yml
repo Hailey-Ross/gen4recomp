@@ -1,4 +1,5 @@
-# Builds the Windows app on Linux and publishes it for the nativeMons launcher: Platinum, Diamond, Pearl, HeartGold and SoulSilver.
+# Builds the Windows app on Linux and publishes it for the nativeMons launcher: Platinum, Diamond, Pearl, HeartGold, SoulSilver,
+# Ruby, Sapphire and Emerald.
 # ROMs built from the decompilations here are only link maps for the native cores. They stay on the runner and are never
 # published, and the app reads each game's data from the player's own ROM.
 name: Windows release
@@ -25,6 +26,10 @@ env:
   NP_DOCKER_CONTEXT: default
   NP_JOBS: "4"
   CMAKE_BUILD_PARALLEL_LEVEL: "4"
+  # The GBA decompilations and their compiler, pinned (games/gba-common/README.md).
+  PIN_POKEEMERALD: 731ad5b
+  PIN_POKERUBY: "5784633"
+  PIN_AGBCC: da598c1d918402c42c0c0d7128ba14567f3175e9
 
 jobs:
   # Each game builds on a runner of its own, and its compiled core is kept until something it's built from changes.
@@ -42,12 +47,15 @@ jobs:
           - { game: pearl, dir: diamond, ver: "GAME_VERSION=PEARL", trees: "games/platinum games/diamond" }
           - { game: heartgold, dir: heartgold, ver: "", trees: "games/platinum games/diamond games/ndsrec games/heartgold" }
           - { game: soulsilver, dir: heartgold, ver: "GAME_VERSION=SOULSILVER", trees: "games/platinum games/diamond games/ndsrec games/heartgold" }
+          - { game: emerald, gba: pokeemerald, trees: "games/gba-common games/emerald" }
+          - { game: ruby, gba: pokeruby, trees: "games/gba-common games/ruby" }
+          - { game: sapphire, gba: pokeruby, trees: "games/gba-common games/ruby" }
     steps:
       - uses: actions/checkout@v5
 
       - name: Work out what this game is built from
         id: key
-        run: echo "h=$(for p in core tools ${{ matrix.trees }}; do git rev-parse HEAD:$p; done | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "h=$({ for p in core tools ${{ matrix.trees }}; do git rev-parse HEAD:$p; done; echo "$PIN_POKEEMERALD $PIN_POKERUBY $PIN_AGBCC"; } | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
 
       - name: Use the saved core
         id: saved
@@ -97,14 +105,26 @@ jobs:
           NP_CCACHE_MIN_FREE_GB: "2"
         run: |
           tools/fetch_toolchains.sh windows
-          # The link list says MSL_c and the folder is MSL_C, which only a case-insensitive disk accepts.
-          sed -i 's#lib/MSL_c/#lib/MSL_C/#g' games/heartgold/main.lsf
-          # The other games' builds use the compilers and SDK that Platinum's configure fetches: no Platinum ROM needed.
-          [ "${{ matrix.game }}" = platinum ] || tools/rom_build.sh platinum configure
-          tools/rom_build.sh ${{ matrix.game }}
-          (cd games/platinum && [ "${{ matrix.game }}" = platinum ] && make -f pc/Makefile.wasm -j4 || true)
-          [ "${{ matrix.dir }}" = platinum ] || (cd games/${{ matrix.dir }} && make -f pc/Makefile.wasm -j4 ${{ matrix.ver }})
-          [ "${{ matrix.dir }}" != platinum ] || test -f games/platinum/build/pc-wasm/pokeplatinum.wasm
+          if [ -n "${{ matrix.gba }}" ]; then
+            # GBA: the decompilation's own ROM build gives the link map, then gbabuild makes the core.
+            mkdir -p .cache/gba
+            pin=$([ "${{ matrix.gba }}" = pokeemerald ] && echo "$PIN_POKEEMERALD" || echo "$PIN_POKERUBY")
+            git clone -q "https://github.com/pret/${{ matrix.gba }}.git" ".cache/gba/${{ matrix.gba }}"
+            git -C ".cache/gba/${{ matrix.gba }}" checkout -q "$pin"
+            git clone -q https://github.com/pret/agbcc.git .cache/gba/agbcc
+            git -C .cache/gba/agbcc checkout -q "$PIN_AGBCC"
+            tools/rom_build.sh ${{ matrix.game }}
+            games/gba-common/tools/gbabuild.py ${{ matrix.game }} -j4
+          else
+            # The link list says MSL_c and the folder is MSL_C, which only a case-insensitive disk accepts.
+            sed -i 's#lib/MSL_c/#lib/MSL_C/#g' games/heartgold/main.lsf
+            # The other games' builds use the compilers and SDK that Platinum's configure fetches: no Platinum ROM needed.
+            [ "${{ matrix.game }}" = platinum ] || tools/rom_build.sh platinum configure
+            tools/rom_build.sh ${{ matrix.game }}
+            (cd games/platinum && [ "${{ matrix.game }}" = platinum ] && make -f pc/Makefile.wasm -j4 || true)
+            [ "${{ matrix.dir }}" = platinum ] || (cd games/${{ matrix.dir }} && make -f pc/Makefile.wasm -j4 ${{ matrix.ver }})
+            [ "${{ matrix.dir }}" != platinum ] || test -f games/platinum/build/pc-wasm/pokeplatinum.wasm
+          fi
           tools/package_windows.sh
           mkdir -p guest
           cp "$(find build/win-app -name "*np_guest_${{ matrix.game }}*.a" | head -1)" guest/
@@ -152,7 +172,7 @@ jobs:
         working-directory: /g
         run: |
           tools/fetch_toolchains.sh windows
-          for game in platinum diamond pearl heartgold soulsilver; do
+          for game in platinum diamond pearl heartgold soulsilver emerald ruby sapphire; do
             lib="$(find /g/guest -name "*np_guest_$game*.a" | head -1)"
             [ -n "$lib" ] || { echo "no core for $game"; exit 1; }
             export "NP_GUEST_PREBUILT_$game=$lib"
@@ -176,4 +196,4 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already published"; exit 0; fi
           gh release create "$tag" build/dist/nativeplat-windows-x64.zip \
             --target "$GITHUB_SHA" --title "Windows build ($tag)" \
-            --notes "Platinum, Diamond, Pearl, HeartGold and SoulSilver for the nativeMons launcher. No games are included: you need your own ROMs."
+            --notes "Platinum, Diamond, Pearl, HeartGold, SoulSilver, Ruby, Sapphire and Emerald for the nativeMons launcher. No games are included: you need your own ROMs."
