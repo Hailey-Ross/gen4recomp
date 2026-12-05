@@ -119,6 +119,8 @@ function(np_add_guest_module MODULE WASM_FILE)
     COMMENT "wasm2c ${MODULE}: ${WASM_FILE}"
     VERBATIM)
   set(NP_MODULE ${MODULE})
+  # wasm2c writes each _ of a module name as __ in its C names (ruby_rev2 -> w2c_ruby__rev2).
+  string(REPLACE "_" "__" NP_MODULE_C "${MODULE}")
   configure_file("${NP_CORE_DIR}/runtime/np_module_glue.c.in" "${dir}/np_glue_${MODULE}.c" @ONLY)
 
   add_library(${target} STATIC ${sources} "${dir}/np_glue_${MODULE}.c")
