@@ -50,6 +50,8 @@ jobs:
           - { game: emerald, gba: pokeemerald, trees: "games/gba-common games/emerald" }
           - { game: ruby, gba: pokeruby, trees: "games/gba-common games/ruby" }
           - { game: sapphire, gba: pokeruby, trees: "games/gba-common games/ruby" }
+          - { game: ruby_rev2, gba: pokeruby, trees: "games/gba-common games/ruby" }
+          - { game: sapphire_rev2, gba: pokeruby, trees: "games/gba-common games/ruby" }
     steps:
       - uses: actions/checkout@v5
 
@@ -128,7 +130,7 @@ jobs:
           fi
           tools/package_windows.sh
           mkdir -p guest
-          cp "$(find build/win-app -name "*np_guest_${{ matrix.game }}*.a" | head -1)" guest/
+          cp "$(find build/win-app -name "*np_guest_${{ matrix.game }}.a" | head -1)" guest/
           CCACHE_DIR=$NP_CCACHE_DIR ccache -s
 
       - name: Save the compile cache
@@ -173,8 +175,8 @@ jobs:
         working-directory: /g
         run: |
           tools/fetch_toolchains.sh windows
-          for game in platinum diamond pearl heartgold soulsilver emerald ruby sapphire; do
-            lib="$(find /g/guest -name "*np_guest_$game*.a" | head -1)"
+          for game in platinum diamond pearl heartgold soulsilver emerald ruby sapphire ruby_rev2 sapphire_rev2; do
+            lib="$(find /g/guest -name "*np_guest_$game.a" | head -1)"
             [ -n "$lib" ] || { echo "no core for $game"; exit 1; }
             export "NP_GUEST_PREBUILT_$game=$lib"
           done
@@ -197,4 +199,4 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already published"; exit 0; fi
           gh release create "$tag" build/dist/nativeplat-windows-x64.zip \
             --target "$GITHUB_SHA" --title "Windows build ($tag)" \
-            --notes "Platinum, Diamond, Pearl, HeartGold, SoulSilver, Ruby, Sapphire and Emerald for the nativeMons launcher. No games are included: you need your own ROMs."
+            --notes "Platinum, Diamond, Pearl, HeartGold, SoulSilver, Ruby, Sapphire (1.0 and Rev 2) and Emerald for the nativeMons launcher. No games are included: you need your own ROMs."

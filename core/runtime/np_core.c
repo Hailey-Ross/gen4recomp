@@ -29,7 +29,8 @@ static const char *const k_game_names[NP_GAME_COUNT] = {
     [NP_GAME_BLACK] = "black",     [NP_GAME_WHITE] = "white",
     [NP_GAME_HEARTGOLD] = "heartgold", [NP_GAME_SOULSILVER] = "soulsilver",
     [NP_GAME_RUBY] = "ruby", [NP_GAME_SAPPHIRE] = "sapphire", [NP_GAME_EMERALD] = "emerald",
-    [NP_GAME_POKETRANSFER] = "poketransfer"};
+    [NP_GAME_POKETRANSFER] = "poketransfer", [NP_GAME_RUBY_REV2] = "ruby_rev2",
+    [NP_GAME_SAPPHIRE_REV2] = "sapphire_rev2"};
 
 /* ---- fibers ---------------------------------------------------------- */
 

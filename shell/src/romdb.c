@@ -20,17 +20,18 @@ static const np_rom_entry entries[] = {
      "Pokemon - HeartGold Version (USA)"},
     {"f8dc38ea20c17541a43b58c5e6d18c1732c7e582", NP_GAME_SOULSILVER, NP_ROM_ACCEPTED,
      "Pokemon - SoulSilver Version (USA)"},
-    /* GBA: the US 1.0 releases pret's pokeruby and pokeemerald match */
+    /* GBA: the US 1.0 releases pret's pokeruby and pokeemerald match, and the Rev 2 Ruby and Sapphire
+     * (pokeruby ruby_rev2, sapphire_rev2), which run on cores of their own (np_romdb_core) */
     {"f28b6ffc97847e94a6c21a63cacf633ee5c8df1e", NP_GAME_RUBY, NP_ROM_ACCEPTED, "Pokemon - Ruby Version (USA)"},
     {"610b96a9c9a7d03d2bafb655e7560ccff1a6d894", NP_GAME_RUBY, NP_ROM_UNSUPPORTED,
      "Pokemon - Ruby Version (USA, Europe) (Rev 1)"},
-    {"5b64eacf892920518db4ec664e62a086dd5f5bc8", NP_GAME_RUBY, NP_ROM_UNSUPPORTED,
+    {"5b64eacf892920518db4ec664e62a086dd5f5bc8", NP_GAME_RUBY, NP_ROM_ACCEPTED,
      "Pokemon - Ruby Version (USA, Europe) (Rev 2)"},
     {"3ccbbd45f8553c36463f13b938e833f652b793e4", NP_GAME_SAPPHIRE, NP_ROM_ACCEPTED,
      "Pokemon - Sapphire Version (USA)"},
     {"4722efb8cd45772ca32555b98fd3b9719f8e60a9", NP_GAME_SAPPHIRE, NP_ROM_UNSUPPORTED,
      "Pokemon - Sapphire Version (USA, Europe) (Rev 1)"},
-    {"89b45fb172e6b55d51fc0e61989775187f6fe63c", NP_GAME_SAPPHIRE, NP_ROM_UNSUPPORTED,
+    {"89b45fb172e6b55d51fc0e61989775187f6fe63c", NP_GAME_SAPPHIRE, NP_ROM_ACCEPTED,
      "Pokemon - Sapphire Version (USA, Europe) (Rev 2)"},
     {"f3ae088181bf583e55daf962a92bb46f4f1d07b7", NP_GAME_EMERALD, NP_ROM_ACCEPTED,
      "Pokemon - Emerald Version (USA, Europe)"},
@@ -93,6 +94,15 @@ const np_rom_entry *np_romdb_lookup(const char *sha1_hex)
         if (!strcmp(entries[i].sha1, sha1_hex))
             return &entries[i];
     return NULL;
+}
+
+np_game np_romdb_core(np_game game, const char *sha1_hex)
+{
+    if (game == NP_GAME_RUBY && !strcmp(sha1_hex, "5b64eacf892920518db4ec664e62a086dd5f5bc8"))
+        return NP_GAME_RUBY_REV2;
+    if (game == NP_GAME_SAPPHIRE && !strcmp(sha1_hex, "89b45fb172e6b55d51fc0e61989775187f6fe63c"))
+        return NP_GAME_SAPPHIRE_REV2;
+    return game;
 }
 
 const np_rom_entry *np_romdb_accepted(np_game game)

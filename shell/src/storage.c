@@ -195,6 +195,20 @@ static int hash_file(const char *path, uint8_t *buf, char hex[41], char *err, si
     return 0;
 }
 
+np_game np_storage_core_game(np_game game)
+{
+    if (!np_game_is_gba(game))
+        return game;
+    char path[1100], hex[41], err[256];
+    np_storage_rom_path(game, path, sizeof path);
+    uint8_t *buf = SDL_malloc(IO_CHUNK);
+    np_game core = game;
+    if (buf && !hash_file(path, buf, hex, err, sizeof err))
+        core = np_romdb_core(game, hex);
+    SDL_free(buf);
+    return core;
+}
+
 static int copy_atomic(const char *src, const char *dst, uint8_t *buf)
 {
     char tmp[1100];

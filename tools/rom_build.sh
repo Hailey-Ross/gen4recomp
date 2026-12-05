@@ -8,6 +8,7 @@
 #   tools/rom_build.sh soulsilver      -> games/heartgold/build/soulsilver.us/pokesoulsilver.us.nds
 #   tools/rom_build.sh emerald         -> .cache/gba/pokeemerald/pokeemerald.{gba,elf}
 #   tools/rom_build.sh ruby|sapphire   -> .cache/gba/pokeruby/poke{ruby,sapphire}.{gba,elf}
+#   tools/rom_build.sh ruby_rev2|sapphire_rev2 -> .cache/gba/pokeruby/poke{ruby,sapphire}_rev2.{gba,elf}
 #   tools/rom_build.sh image           -> (re)build the container image only
 #
 # The GBA decomps live outside git in .cache/gba (pinned clones of
@@ -61,13 +62,13 @@ case "${1:-}" in
         # exist here, so give common.mk the native project root it would map.
         "${DOCKER[@]}" image inspect "$IMAGE" >/dev/null 2>&1 || build_image
         run "$ROOT/games/heartgold" "$ROOT/tools/ntr/setup.sh heartgold && make NOWINE=1 PROJECT_ROOT_NT=$ROOT/games/heartgold/ -j$JOBS $1 ${2:-}" ;;
-    emerald|ruby|sapphire)
+    emerald|ruby|sapphire|ruby_rev2|sapphire_rev2)
         "${DOCKER[@]}" image inspect "$IMAGE" >/dev/null 2>&1 || build_image
         dir="$(cd "$ROOT/.cache/gba/$([ "$1" = emerald ] && echo pokeemerald || echo pokeruby)" && pwd -P)"
         agbcc="$(cd "$ROOT/.cache/gba/agbcc" && pwd -P)"
         target=$([ "$1" = emerald ] && echo "" || echo "$1")
         run "$dir" "[ -x tools/agbcc/bin/agbcc ] || (cd '$agbcc' && { [ -x agbcc ] || ./build.sh; } && ./install.sh '$dir'); make -j4 $target ${2:-}" ;;
     *)
-        echo "usage: $0 image|platinum|diamond|pearl|heartgold|soulsilver|emerald|ruby|sapphire" >&2
+        echo "usage: $0 image|platinum|diamond|pearl|heartgold|soulsilver|emerald|ruby|sapphire|ruby_rev2|sapphire_rev2" >&2
         exit 2 ;;
 esac

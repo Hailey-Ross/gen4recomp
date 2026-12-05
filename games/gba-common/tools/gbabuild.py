@@ -3,13 +3,13 @@
 gbabuild: build a GBA decomp (pokeemerald, pokeruby) as a nativeplat wasm32
 guest.
 
-    gbabuild.py emerald|ruby|sapphire [-j N] [--only TU...]
+    gbabuild.py emerald|ruby|sapphire|ruby_rev2|sapphire_rev2 [-j N] [--only TU...]
 
 Inputs: the decomp tree with its matching ROM build (.elf beside it; the
 graphics and sound it built are what INCBIN sizes come from), the pinned
 wasi-sdk, and games/gba-common/pc (the GBA machine) plus games/<game>/pc.
 Output: games/emerald/build/pc-wasm/pokeemerald.wasm, games/ruby/build/pc-wasm/
-poke{ruby,sapphire}.wasm (intermediates in a directory of the module's name
+poke{ruby,sapphire}[_rev2].wasm (intermediates in a directory of the module's name
 beside it; gitignored like the DS games' builds).
 
 Per decomp TU: clang -E, the decomp's own preproc (charmap strings, INCBIN),
@@ -46,16 +46,22 @@ ABI_H = os.path.join(NPROOT, "core", "include", "np_guest_abi.h")
 CCACHE = subprocess.run([os.path.join(NPROOT, "tools", "ccache.sh"), "--enabled"],
                         capture_output=True, text=True).stdout.split()
 
-# pokeruby's Makefile: US English, revision 0, no debug menu
-RS_DEFS = ["-DREVISION=0", "-DENGLISH", "-DDEBUG=0", "-DDEBUG_FIX=0"]
+# pokeruby's Makefile: US English, no debug menu; the revision is each build's own
+def rs_defs(rev):
+    return ["-DREVISION=%d" % rev, "-DENGLISH", "-DDEBUG=0", "-DDEBUG_FIX=0"]
 
 GAMES = {
     "emerald": dict(decomp=".cache/gba/pokeemerald", elf="pokeemerald.elf", defs=[],
                     port="games/emerald/pc", wasm="pokeemerald"),
-    "ruby": dict(decomp=".cache/gba/pokeruby", elf="pokeruby.elf", defs=["-DRUBY"] + RS_DEFS,
+    "ruby": dict(decomp=".cache/gba/pokeruby", elf="pokeruby.elf", defs=["-DRUBY"] + rs_defs(0),
                  port="games/ruby/pc", wasm="pokeruby"),
-    "sapphire": dict(decomp=".cache/gba/pokeruby", elf="pokesapphire.elf", defs=["-DSAPPHIRE"] + RS_DEFS,
+    "sapphire": dict(decomp=".cache/gba/pokeruby", elf="pokesapphire.elf", defs=["-DSAPPHIRE"] + rs_defs(0),
                      port="games/ruby/pc", wasm="pokesapphire"),
+    # The US/European Rev 2 carts (pokeruby `make ruby_rev2`, `sapphire_rev2`)
+    "ruby_rev2": dict(decomp=".cache/gba/pokeruby", elf="pokeruby_rev2.elf", defs=["-DRUBY"] + rs_defs(2),
+                      port="games/ruby/pc", wasm="pokeruby_rev2"),
+    "sapphire_rev2": dict(decomp=".cache/gba/pokeruby", elf="pokesapphire_rev2.elf", defs=["-DSAPPHIRE"] + rs_defs(2),
+                          port="games/ruby/pc", wasm="pokesapphire_rev2"),
 }
 
 # The decomp TUs the port replaces (pc/src has their API) or cannot run.

@@ -37,6 +37,10 @@ typedef enum np_game {
      * Lab sends to a second DS (games/ndsrec VER=poketransfer); its ROM is the
      * Gen 4 card in that DS's slot 1. */
     NP_GAME_POKETRANSFER = 10,
+    /* Cores for the Rev 2 Ruby and Sapphire carts. To the shell these are
+     * still Ruby and Sapphire: it picks the core by the ROM's hash. */
+    NP_GAME_RUBY_REV2 = 11,
+    NP_GAME_SAPPHIRE_REV2 = 12,
     NP_GAME_COUNT
 } np_game;
 

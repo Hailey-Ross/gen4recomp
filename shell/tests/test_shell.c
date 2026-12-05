@@ -108,6 +108,16 @@ static void test_romdb(void)
     e = np_romdb_lookup("99083bf15ec7c6b81b4ba241ee10abd9e80999ac");
     CHECK(e && e->game == NP_GAME_PEARL && e->status == NP_ROM_ACCEPTED, "pearl accepted");
     CHECK(!np_romdb_lookup("a9993e364706816aba3e25717850c26c9cd0d89d"), "unknown hash rejected");
+    e = np_romdb_lookup("5b64eacf892920518db4ec664e62a086dd5f5bc8");
+    CHECK(e && e->game == NP_GAME_RUBY && e->status == NP_ROM_ACCEPTED &&
+              np_romdb_core(e->game, e->sha1) == NP_GAME_RUBY_REV2,
+          "ruby rev2 accepted, on its own core");
+    e = np_romdb_lookup("89b45fb172e6b55d51fc0e61989775187f6fe63c");
+    CHECK(e && e->game == NP_GAME_SAPPHIRE && np_romdb_core(e->game, e->sha1) == NP_GAME_SAPPHIRE_REV2,
+          "sapphire rev2 on its own core");
+    CHECK(np_romdb_core(NP_GAME_RUBY, "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e") == NP_GAME_RUBY &&
+              !np_game_known(NP_GAME_RUBY_REV2),
+          "ruby 1.0 on the ruby core; rev2 cores stay out of the game list");
     for (int g = 0; g < NP_GAME_COUNT; g++)
         if (g != NP_GAME_POKETRANSFER) /* its image is a file of Black/White's */
             CHECK(np_romdb_accepted((np_game)g) != NULL, "accepted dump for game %d", g);

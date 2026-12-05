@@ -145,7 +145,7 @@ endif()
 # wasm2c output comes from NP_GUEST_POSTPROCESS[_<game>] (default none).
 set(NP_GUEST_NUM_OUTPUTS 8 CACHE STRING "wasm2c --num-outputs for game modules (parallel compile)")
 set(_np_real_guests)
-foreach(_game diamond pearl platinum black white heartgold soulsilver ruby sapphire emerald poketransfer)
+foreach(_game diamond pearl platinum black white heartgold soulsilver ruby sapphire emerald poketransfer ruby_rev2 sapphire_rev2)
   # A library already built for this game by a job of its own (.github/workflows).
   if(NP_GUEST_PREBUILT_${_game})
     add_library(np_guest_${_game} STATIC IMPORTED GLOBAL)

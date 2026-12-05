@@ -24,6 +24,10 @@ typedef struct np_rom_entry {
 /* NULL when the hash is not in the table. */
 const np_rom_entry *np_romdb_lookup(const char *sha1_hex);
 
+/* The core that runs this dump of `game`: the Rev 2 Ruby and Sapphire have
+ * their own; every other dump runs on its game's core. */
+np_game np_romdb_core(np_game game, const char *sha1_hex);
+
 /* The accepted dump for `game`. */
 const np_rom_entry *np_romdb_accepted(np_game game);
 

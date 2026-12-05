@@ -446,7 +446,8 @@ static int open_core(np_app *app, np_game game, const char *slot, const np_host 
     if (pc_mods[0])
         options[nopt++] = pc_mods; /* the cart's set, over loadorder.txt */
     options[nopt] = NULL;
-    app->core = np_core_create(game, &app->host, options);
+    /* A Rev 2 Ruby or Sapphire runs on its own core, whatever card it is on. */
+    app->core = np_core_create(np_storage_core_game(game), &app->host, options);
     SDL_free(env);
     if (!app->core) {
         SDL_snprintf(app->status, sizeof app->status, "Could not start %s: %s",
@@ -518,7 +519,7 @@ static int open_rom(np_app *app, const char *path, np_host *host)
 int np_app_start_game(np_app *app, np_game game, const char *slot)
 {
     close_core(app);
-    if (!np_core_available(game)) {
+    if (!np_core_available(np_storage_core_game(game))) {
         SDL_snprintf(app->status, sizeof app->status, "The %s core is not included in this build.",
                      np_game_title(game));
         return -1;

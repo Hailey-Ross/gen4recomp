@@ -6,7 +6,7 @@
  * reports the guest's log, a running hash of the frames and audio, and
  * optional PPM screenshots. Nothing here is mock-specific.
  *
- *   np_headless <diamond|pearl|platinum|black|white|heartgold|soulsilver|ruby|sapphire|emerald|poketransfer>
+ *   np_headless <diamond|pearl|platinum|black|white|heartgold|soulsilver|ruby|sapphire|emerald|poketransfer|ruby_rev2|sapphire_rev2>
  *               <rom> [options]
  *     (poketransfer: Black/White's Poké Transfer child; <rom> and --save are
  *     the Gen 4 card in its slot 1)
@@ -592,7 +592,7 @@ static void wav_header(FILE *fp, uint32_t rate, uint32_t bytes) {
 }
 
 static int usage(void) {
-    fprintf(stderr, "usage: np_headless <diamond|pearl|platinum|black|white|heartgold|soulsilver|ruby|sapphire|emerald|poketransfer>\n"
+    fprintf(stderr, "usage: np_headless <diamond|pearl|platinum|black|white|heartgold|soulsilver|ruby|sapphire|emerald|poketransfer|ruby_rev2|sapphire_rev2>\n"
                     "                   <rom> [--frames N] [--save FILE] [--dump DIR]\n"
                     "                   [--content DIR] [--gba-rom FILE [--gba-save FILE]]\n"
                     "                   [--dump-every N [--dump-from F]] [--press F:KEYS]... [--rtc SECONDS] [-e KEY=VALUE]...\n"
@@ -737,7 +737,8 @@ int main(int argc, char **argv) {
         [NP_GAME_BLACK] = "black",     [NP_GAME_WHITE] = "white",
         [NP_GAME_HEARTGOLD] = "heartgold", [NP_GAME_SOULSILVER] = "soulsilver",
         [NP_GAME_RUBY] = "ruby", [NP_GAME_SAPPHIRE] = "sapphire", [NP_GAME_EMERALD] = "emerald",
-        [NP_GAME_POKETRANSFER] = "poketransfer"};
+        [NP_GAME_POKETRANSFER] = "poketransfer", [NP_GAME_RUBY_REV2] = "ruby_rev2",
+        [NP_GAME_SAPPHIRE_REV2] = "sapphire_rev2"};
     int game = -1;
     for (int g = 0; g < NP_GAME_COUNT; g++)
         if (names[g] && strcmp(argv[1], names[g]) == 0) game = g;

@@ -56,13 +56,15 @@ guest_args=() built=()
 : "${NP_GUEST_WASM_pearl:=$ROOT/games/diamond/build/pc-wasm/pokepearl.wasm}"
 : "${NP_GUEST_WASM_ruby:=$ROOT/games/ruby/build/pc-wasm/pokeruby.wasm}"
 : "${NP_GUEST_WASM_sapphire:=$ROOT/games/ruby/build/pc-wasm/pokesapphire.wasm}"
+: "${NP_GUEST_WASM_ruby_rev2:=$ROOT/games/ruby/build/pc-wasm/pokeruby_rev2.wasm}"
+: "${NP_GUEST_WASM_sapphire_rev2:=$ROOT/games/ruby/build/pc-wasm/pokesapphire_rev2.wasm}"
 : "${NP_GUEST_WASM_emerald:=$ROOT/games/emerald/build/pc-wasm/pokeemerald.wasm}"
 : "${NP_GUEST_WASM_black:=$ROOT/games/ndsrec/build/pc-wasm/ndsrec-black.wasm}"
 : "${NP_GUEST_WASM_white:=$ROOT/games/ndsrec/build/pc-wasm/ndsrec-white.wasm}"
 : "${NP_GUEST_WASM_heartgold:=$ROOT/games/heartgold/build/pc-wasm/pokeheartgold.wasm}"
 : "${NP_GUEST_WASM_soulsilver:=$ROOT/games/heartgold/build/pc-wasm/pokesoulsilver.wasm}"
 : "${NP_GUEST_WASM_poketransfer:=$ROOT/games/ndsrec/build/pc-wasm/ndsrec-poketransfer.wasm}"
-for game in diamond pearl platinum black white heartgold soulsilver ruby sapphire emerald poketransfer; do
+for game in diamond pearl platinum black white heartgold soulsilver ruby sapphire emerald poketransfer ruby_rev2 sapphire_rev2; do
     var="NP_GUEST_WASM_$game"
     wasm="${!var:-}"
     if [ -n "$wasm" ] && [ -f "$wasm" ]; then
@@ -146,7 +148,7 @@ if [ "$TEST" = 1 ]; then
             platinum) ROM="${NP_TEST_ROM:-$ROOT/games/platinum/build/rom/pokeplatinum.us.nds}" ;;
             diamond) ROM="$ROOT/games/diamond/build/diamond.us/pokediamond.us.nds" ;;
             pearl) ROM="$ROOT/games/diamond/build/pearl.us/pokepearl.us.nds" ;;
-            ruby | sapphire) ROM="$ROOT/.cache/gba/pokeruby/poke$game.gba" run="frames=900,press=400:start:10" ;;
+            ruby | sapphire | ruby_rev2 | sapphire_rev2) ROM="$ROOT/.cache/gba/pokeruby/poke$game.gba" run="frames=900,press=400:start:10" ;;
             emerald) ROM="$ROOT/.cache/gba/pokeemerald/pokeemerald.gba" run="frames=900,press=400:start:10" ;;
             # B/W: the title (Reshiram / Zekrom) from ~4800, no input (START
             # at 5000 would leave it); HG/SS: the intro runs to the title (Ho-Oh

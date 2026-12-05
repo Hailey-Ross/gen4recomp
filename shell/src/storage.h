@@ -60,6 +60,8 @@ int np_storage_set_slot_cart(np_game game, const char *slot, const char *cart);
 
 /* Whether roms/<game>.nds has been imported. */
 int np_storage_rom_present(np_game game);
+/* The core for the ROM stored for `game` (np_romdb_core): read only for GBA games. */
+np_game np_storage_core_game(np_game game);
 void np_storage_rom_path(np_game game, char *out, size_t n);
 
 typedef struct np_import_result {
