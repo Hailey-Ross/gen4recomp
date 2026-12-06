@@ -1,5 +1,5 @@
 #!/bin/sh
 # C compiler/linker driver for tools/cmake/linux-x64.cmake. glibc 2.35 (Ubuntu 22.04, SteamOS 3.5 and later):
-# the oldest glibc the app asks for, whatever the build machine has.
+# the oldest glibc the app asks for, whatever the build machine has. _GNU_SOURCE: -std=c11 hides POSIX (sigsetjmp).
 . "$(dirname "$0")/_zig.sh"
-exec "$NP_ZIG" cc -target x86_64-linux-gnu.2.35 "$@"
+exec "$NP_ZIG" cc -target x86_64-linux-gnu.2.35 -D_GNU_SOURCE "$@"

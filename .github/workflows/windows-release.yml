@@ -97,10 +97,10 @@ jobs:
       - name: Use the saved core
         id: saved
         if: ${{ !inputs.clean }}
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: guest/
-          key: guest2-${{ matrix.game }}-${{ steps.key.outputs.h }}
+          key: guest3-${{ matrix.game }}-${{ steps.key.outputs.h }}
 
       - name: Free disk space
         if: steps.saved.outputs.cache-hit != 'true'
@@ -190,6 +190,14 @@ jobs:
           tools/package_linux.sh
           mkdir -p guest/linux
           cp "$(find build/linux-app -name "*np_guest_${{ matrix.game }}.a" | head -1)" guest/linux/
+
+      # Kept only with both cores, so a run after a Linux failure builds again.
+      - name: Save the core
+        if: steps.saved.outputs.cache-hit != 'true' && !inputs.clean && hashFiles('guest/*.a') != '' && hashFiles('guest/linux/*.a') != ''
+        uses: actions/cache/save@v5
+        with:
+          path: guest/
+          key: guest3-${{ matrix.game }}-${{ steps.key.outputs.h }}
 
       - name: Save the compile cache
         # Saved even when the build fails, so a retry doesn't start cold.
