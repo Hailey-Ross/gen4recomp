@@ -1,5 +1,6 @@
 # Builds the Windows app on Linux and publishes it for the nativeMons launcher: Platinum, Diamond, Pearl, HeartGold, SoulSilver,
-# Ruby, Sapphire and Emerald.
+# Ruby, Sapphire and Emerald. The Linux app is built beside it and added to the same release; a Linux failure never holds the
+# Windows release back.
 # ROMs built from the decompilations here are only link maps for the native cores. They stay on the runner and are never
 # published, and the app reads each game's data from the player's own ROM.
 name: Windows release
@@ -32,10 +33,43 @@ env:
   PIN_AGBCC: da598c1d918402c42c0c0d7128ba14567f3175e9
 
 jobs:
+  # SDL3 for the Linux app, on the oldest glibc it supports (2.35), kept until its version or build script changes.
+  sdl3-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: saved
+        uses: actions/cache@v5
+        with:
+          path: .cache/toolchains/sdl3-linux
+          key: sdl3-linux-${{ hashFiles('tools/build_sdl3_linux.sh', 'tools/toolchains.lock') }}
+
+      - name: Build SDL3
+        if: steps.saved.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev             libxkbcommon-dev libwayland-dev wayland-protocols libdecor-0-dev libegl-dev libgl-dev libgles-dev             libdrm-dev libgbm-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev
+          tools/build_sdl3_linux.sh
+
+      # A tarball keeps the library's links.
+      - run: tar -C .cache/toolchains -cf sdl3-linux.tar sdl3-linux
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdl3-linux
+          path: sdl3-linux.tar
+          retention-days: 1
+          if-no-files-found: error
+
   # Each game builds on a runner of its own, and its compiled core is kept until something it's built from changes.
   # Only libraries, the compile cache and the compiler's own files are ever kept: never games/*/build, which
   # holds the ROM link maps.
   core:
+    needs: sdl3-linux
+    # The Windows core doesn't need SDL3 for Linux: it builds even when that job fails.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -66,7 +100,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: guest/
-          key: guest-${{ matrix.game }}-${{ steps.key.outputs.h }}
+          key: guest2-${{ matrix.game }}-${{ steps.key.outputs.h }}
 
       - name: Free disk space
         if: steps.saved.outputs.cache-hit != 'true'
@@ -133,6 +167,30 @@ jobs:
           cp "$(find build/win-app -name "*np_guest_${{ matrix.game }}.a" | head -1)" guest/
           CCACHE_DIR=$NP_CCACHE_DIR ccache -s
 
+      - name: SDL3 for Linux
+        id: sdl3
+        if: steps.saved.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: sdl3-linux
+
+      # The same core for the Linux app, from the same wasm. Allowed to fail: the Windows core above is what ships today.
+      - name: Build for Linux
+        if: steps.saved.outputs.cache-hit != 'true' && steps.sdl3.outcome == 'success'
+        continue-on-error: true
+        working-directory: /g
+        env:
+          NP_LINUX_TARGET: np_guest_${{ matrix.game }}
+          NP_CCACHE_DIR: /g/.cache/ccache
+          NP_CCACHE_BASEDIR: /g
+          NP_CCACHE_MIN_FREE_GB: "2"
+        run: |
+          mkdir -p .cache/toolchains && tar -C .cache/toolchains -xf sdl3-linux.tar
+          tools/package_linux.sh
+          mkdir -p guest/linux
+          cp "$(find build/linux-app -name "*np_guest_${{ matrix.game }}.a" | head -1)" guest/linux/
+
       - name: Save the compile cache
         # Saved even when the build fails, so a retry doesn't start cold.
         if: always() && steps.saved.outputs.cache-hit != 'true'
@@ -144,7 +202,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: guest-${{ matrix.game }}
-          path: guest/*.a
+          path: guest/
           retention-days: 1
           if-no-files-found: error
 
@@ -176,7 +234,7 @@ jobs:
         run: |
           tools/fetch_toolchains.sh windows
           for game in platinum diamond pearl heartgold soulsilver emerald ruby sapphire ruby_rev2 sapphire_rev2; do
-            lib="$(find /g/guest -name "*np_guest_$game.a" | head -1)"
+            lib="$(find /g/guest -maxdepth 1 -name "*np_guest_$game.a" | head -1)"
             [ -n "$lib" ] || { echo "no core for $game"; exit 1; }
             export "NP_GUEST_PREBUILT_$game=$lib"
           done
@@ -200,3 +258,57 @@ jobs:
           gh release create "$tag" build/dist/nativeplat-windows-x64.zip \
             --target "$GITHUB_SHA" --title "Windows build ($tag)" \
             --notes "Platinum, Diamond, Pearl, HeartGold, SoulSilver, Ruby, Sapphire (1.0 and Rev 2) and Emerald for the nativeMons launcher. No games are included: you need your own ROMs."
+
+  # The Linux app from each game's Linux core, added to the release the package job made.
+  linux:
+    needs: [sdl3-linux, core, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up
+        run: |
+          sudo mkdir /g && sudo mount --bind "$GITHUB_WORKSPACE" /g
+          sudo apt-get update && sudo apt-get install -y cmake ninja-build patchelf
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: guest
+          pattern: guest-*
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: sdl3-linux
+
+      - name: Restore the compiler's runtime
+        uses: actions/cache/restore@v5
+        with:
+          path: .cache/zig
+          key: zig-${{ hashFiles('tools/toolchains.lock') }}
+
+      - name: Package for Linux
+        working-directory: /g
+        run: |
+          tools/fetch_toolchains.sh windows
+          mkdir -p .cache/toolchains && tar -C .cache/toolchains -xf sdl3-linux.tar
+          for game in platinum diamond pearl heartgold soulsilver emerald ruby sapphire ruby_rev2 sapphire_rev2; do
+            lib="$(find /g/guest/linux -name "*np_guest_$game.a" | head -1)"
+            [ -n "$lib" ] || { echo "no Linux core for $game"; exit 1; }
+            export "NP_GUEST_PREBUILT_$game=$lib"
+          done
+          tools/package_linux.sh --test
+
+      - name: Check the package
+        working-directory: /g
+        run: |
+          tgz="build/dist/nativeplat-linux-x64.tar.gz"
+          tar -tzvf "$tgz"
+          if tar -tzf "$tgz" | grep -iE '\.(nds|srl|sav|gba)$'; then echo "Game data in the package"; exit 1; fi
+
+      - name: Add to the release
+        working-directory: /g
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "windows-${GITHUB_SHA:0:9}" build/dist/nativeplat-linux-x64.tar.gz --clobber

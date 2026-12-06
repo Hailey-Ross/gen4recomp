@@ -19,9 +19,11 @@ per-user folder:
 
   Windows  %APPDATA%\nativeplat\nativeplat
   macOS    ~/Library/Application Support/nativeplat
+  Linux    ~/.local/share/nativeplat/nativeplat
 
 Portable mode: put an empty file named portable.txt next to nativeplat.exe
-(on macOS: next to nativeplat.app) and the data goes to userdata/ beside it.
+(on macOS: next to nativeplat.app; on Linux: next to nativeplat) and the data
+goes to userdata/ beside it.
 
 Default controls: arrows or WASD = D-pad, Z/Enter = A, X/Backspace = B,
 C = X, V = Y, Q/E = L/R, Escape = Start, Tab = Select, F = fast-forward
