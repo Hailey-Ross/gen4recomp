@@ -11,7 +11,8 @@
 # as in tools/package_windows.sh: NP_GUEST_PREBUILT_<game> (a built library) or NP_GUEST_WASM_<game> (a wasm core).
 # NP_LINUX_TARGET=np_guest_<game> stops at that game's library. NP_BUILD_DIR overrides build/linux-app.
 #
-# --test starts the packaged app from a temporary copy with SDL's dummy video and audio drivers and NP_AUTOTEST,
+# --test starts the packaged app from a temporary portable copy as a player would (NP_AUTOTEST boot=app: the launcher,
+# no game, since CI has no ROM) with SDL's dummy video and audio drivers,
 # and checks it draws its first screen.
 set -euo pipefail
 
@@ -99,7 +100,7 @@ if [ "$TEST" = 1 ]; then
     echo "package_linux: libraries the app needs:"
     ldd "$app/nativeplat"
     if ldd "$app/nativeplat" | grep -q 'not found'; then echo "package_linux: a library is missing" >&2; exit 1; fi
-    (cd "$app" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy NP_AUTOTEST="frames=120,png=$TMP/shot.png" \
+    (cd "$app" && SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy NP_AUTOTEST="frames=120,boot=app,png=$TMP/shot.png" \
         timeout 120 ./nativeplat) || { echo "package_linux: the app failed its first screen" >&2; exit 1; }
     [ -s "$TMP/shot.png" ] || { echo "package_linux: no screenshot" >&2; exit 1; }
     echo "package_linux: the app drew its first screen ($(wc -c <"$TMP/shot.png") byte screenshot)"
